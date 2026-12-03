@@ -46,13 +46,21 @@ export function updateHud(hud, race, player, cars, dt) {
     msgTimer -= dt;
     if (msgTimer <= 0) hud.msg.style.opacity = '0';
   }
+  // When the race is finished, the results table is the source of truth:
+  // show the player's final position, not the last live rank (the staged
+  // results screen sets results without re-running the live ranking).
+  const finalPos = race.phase === PHASE.FINISHED && race.results
+    ? race.results.find((r) => r.player)?.position
+    : null;
+  const shownPos = finalPos ?? player.position;
   hud.lap.textContent = `LAP ${Math.min(player.lap, LAPS)}/${LAPS}`;
-  hud.pos.textContent = `${player.position}/8`;
+  hud.pos.textContent = `${shownPos}/8`;
   hud.time.textContent = fmtTime(race.raceT);
-  hud.speed.textContent = String(Math.round(Math.abs(player.speed) * 0.72)); // px/s -> km/h feel
+  // px/s -> km/h feel, capped at 320: a race car never reads 461 km/h.
+  hud.speed.textContent = String(Math.min(320, Math.round(Math.abs(player.speed) * 0.72)));
   hud.best.textContent = `BEST ${fmtTime(player.bestLap)}`;
   // Position colour: green when leading, amber mid-pack, red at the back.
-  hud.pos.style.background = player.position <= 2 ? '#16a34a' : player.position <= 5 ? '#d97706' : '#dc2626';
+  hud.pos.style.background = shownPos <= 2 ? '#16a34a' : shownPos <= 5 ? '#d97706' : '#dc2626';
   // Start lights.
   if (race.phase === PHASE.COUNTDOWN) {
     let html = '';
